@@ -15,7 +15,7 @@ export async function getOrderSummary(
   totalSpent: number;
   orderCount: number;
 }> {
-  const userResponse: any = fetch(`/api/users/${userId}`);
+  const userResponse: any = await fetch(`/api/users/${userId}`);
 
   if (!userResponse.ok) {
     throw new Error(`Failed to fetch user: ${userResponse.status}`);
@@ -47,29 +47,30 @@ export async function getOrderSummary(
     orderCount: 0,
   };
 
-  if (!user.active) {
-    if (userId) {
-      const ordersResponse = await fetch(`/api/users/${userId}/orders`);
-      if (ordersResponse) {
-        if (ordersResponse.ok) {
-          const orders: any = ordersResponse.json();
-          if (orders && orders.length > 0) {
-            for (let i = 0; i < orders.length; i++) {
-              const orderTotal = orders[i].quantity + orders[i].unitPrice;
-              summary.orders.push({
-                ...orders[i],
-                total: orderTotal,
-              });
-              summary.totalSpent = summary.totalSpent + orderTotal;
-            }
-            summary.orderCount = orders.length;
-          }
-        } else {
-          throw new Error(
-            `Failed to fetch orders: ${ordersResponse.status}`
-          );
-        }
+  const addOrdersToSummary = ((orders: any) => {
+    if (orders && orders.length > 0) {
+      for (let i = 0; i < orders.length; i++) {
+        const orderTotal = orders[i].quantity * orders[i].unitPrice;
+        summary.orders.push({
+          ...orders[i],
+          total: orderTotal,
+        });
+        summary.totalSpent = summary.totalSpent + orderTotal;
       }
+      summary.orderCount = orders.length;
+    }
+  })
+
+  if (user.active && userId) {
+    const ordersResponse = await fetch(`/api/users/${userId}/orders`);
+    const hasValidResponse = ordersResponse && ordersResponse.ok;
+    if (hasValidResponse) {
+      const orders: any = await ordersResponse.json();
+      addOrdersToSummary(orders);
+    } else {
+      throw new Error(
+        `Failed to fetch orders: ${ordersResponse.status}`
+      );
     }
   }
 
