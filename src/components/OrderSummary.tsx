@@ -9,10 +9,32 @@ export function OrderSummary({ userId }: { userId: string }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let isMounted = true;
+
+    setLoading(true);
+    setError(null);
+    setSummary(null);
+
     getOrderSummary(userId)
-      .then(setSummary)
-      .catch((e: Error) => setError(e.message))
-      .finally(() => setLoading(false));
+      .then((data) => {
+        if (isMounted) {
+          setSummary(data);
+        }
+      })
+      .catch((e: Error) => {
+        if (isMounted) {
+          setError(e.message);
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, [userId]);
 
   if (loading) return <p>Loading...</p>;
@@ -28,8 +50,7 @@ export function OrderSummary({ userId }: { userId: string }) {
       <ul>
         {summary.orders.map((order) => (
           <li key={order.id}>
-            {order.product} — {order.quantity} x ${order.unitPrice} = $
-            {order.total}
+            {order.product} — {order.quantity} x ${order.unitPrice} = ${order.total}
           </li>
         ))}
       </ul>

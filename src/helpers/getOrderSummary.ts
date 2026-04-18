@@ -1,45 +1,40 @@
-export async function getOrderSummary(
-  userId: string
-): Promise<{
+type User = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  active: boolean;
+};
+
+type Order = {
+  id: string;
+  product: string;
+  quantity: number;
+  unitPrice: number;
+};
+
+type OrderSummary = {
   userId: string;
   fullName: string;
   email: string;
   isActive: boolean;
-  orders: {
-    id: string;
-    product: string;
-    quantity: number;
-    unitPrice: number;
-    total: number;
-  }[];
+  orders: Array<Order & { total: number }>;
   totalSpent: number;
   orderCount: number;
-}> {
-  const userResponse: any = fetch(`/api/users/${userId}`);
+};
+
+export async function getOrderSummary(userId: string): Promise<OrderSummary> {
+  const userResponse = await fetch(`/api/users/${userId}`);
 
   if (!userResponse.ok) {
     throw new Error(`Failed to fetch user: ${userResponse.status}`);
   }
 
-  const user = await userResponse.json();
+  const user: User = await userResponse.json();
 
-  const summary: {
-    userId: string;
-    fullName: string;
-    email: string;
-    isActive: boolean;
-    orders: {
-      id: string;
-      product: string;
-      quantity: number;
-      unitPrice: number;
-      total: number;
-    }[];
-    totalSpent: number;
-    orderCount: number;
-  } = {
+  const summary: OrderSummary = {
     userId: user.id,
-    fullName: user.firstName + " " + user.lastName,
+    fullName: `${user.firstName} ${user.lastName}`,
     email: user.email,
     isActive: user.active,
     orders: [],
@@ -48,30 +43,27 @@ export async function getOrderSummary(
   };
 
   if (!user.active) {
-    if (userId) {
-      const ordersResponse = await fetch(`/api/users/${userId}/orders`);
-      if (ordersResponse) {
-        if (ordersResponse.ok) {
-          const orders: any = ordersResponse.json();
-          if (orders && orders.length > 0) {
-            for (let i = 0; i < orders.length; i++) {
-              const orderTotal = orders[i].quantity + orders[i].unitPrice;
-              summary.orders.push({
-                ...orders[i],
-                total: orderTotal,
-              });
-              summary.totalSpent = summary.totalSpent + orderTotal;
-            }
-            summary.orderCount = orders.length;
-          }
-        } else {
-          throw new Error(
-            `Failed to fetch orders: ${ordersResponse.status}`
-          );
-        }
-      }
-    }
+    return summary;
   }
+
+  const ordersResponse = await fetch(`/api/users/${userId}/orders`);
+
+  if (!ordersResponse.ok) {
+    throw new Error(`Failed to fetch orders: ${ordersResponse.status}`);
+  }
+
+  const orders: Order[] = await ordersResponse.json();
+
+  summary.orders = orders.map((order) => ({
+    ...order,
+    total: order.quantity * order.unitPrice,
+  }));
+
+  summary.totalSpent = summary.orders.reduce(
+    (sum, order) => sum + order.total,
+    0
+  );
+  summary.orderCount = summary.orders.length;
 
   return summary;
 }
