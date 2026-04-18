@@ -18,12 +18,12 @@ complete solution.
 ## What we evaluate
 
 | Area                      | What we look for                                      |
-|---------------------------|-------------------------------------------------------|
+| ------------------------- | ----------------------------------------------------- |
 | **Async/Promises**        | Correct use of `await`                                |
 | **Logic**                 | Correct conditions and calculations                   |
 | **Refactoring**           | Removing unnecessary nesting, applying guard clauses  |
 | **TypeScript**            | Proper types, no `@ts-nocheck` shortcuts              |
-| **Custom hook** *(bonus)* | Converting the function into a `useOrderSummary` hook |
+| **Custom hook** _(bonus)_ | Converting the function into a `useOrderSummary` hook |
 
 ## Project Structure
 
@@ -46,7 +46,7 @@ These are not required, but we would love to see them:
 - **Fix the memory leak** in `src/components/OrderSummary.tsx` — consider what happens when the component unmounts
   before the fetch resolves.
 - **Convert `getOrderSummary` into a custom hook** (`useOrderSummary`) and wire it into `OrderSummary.tsx`. If you do
-  this, you may adapt the tests accordingly (e.g. use `renderHook`, update imports).
+  this, you may adapt the tests accordingly (e.g. use `renderHook`, **update** imports).
 
 ## Rules
 
